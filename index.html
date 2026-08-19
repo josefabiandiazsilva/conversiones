@@ -37,26 +37,24 @@
   .btn{background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:9px 14px;border-radius:10px;cursor:pointer;font-size:13px}
   .btn:hover{border-color:var(--accent)}
   .btn.ghost{background:transparent}
-  .grid{
-    display:grid;grid-template-columns:repeat(10,1fr);gap:8px;
-    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px;box-shadow:var(--shadow)
-  }
+  .gridwrap{overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:8px;box-shadow:var(--shadow);max-height:78vh}
+  .grid{ display:grid; gap:4px; }
   .cell{
-    position:relative;aspect-ratio:1/1;border-radius:10px;border:1px solid var(--line);
+    position:relative;aspect-ratio:1/1;border-radius:7px;border:1px solid var(--line);
     background:var(--panel2);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;
-    padding:4px;text-align:center;transition:transform .08s ease,border-color .15s ease,background .2s ease;overflow:hidden
+    padding:2px;text-align:center;transition:transform .08s ease,border-color .15s ease,background .2s ease;overflow:hidden
   }
-  .cell:hover{transform:translateY(-2px);border-color:var(--accent)}
-  .cell .conv{font-size:9px;font-weight:700;letter-spacing:.4px;opacity:.9;text-transform:uppercase}
-  .cell .num{font-size:15px;font-weight:800;font-family:'Consolas',ui-monospace,monospace;margin-top:2px;line-height:1.05;word-break:break-all}
-  .cell .idx{position:absolute;top:3px;left:5px;font-size:8px;color:var(--muted);opacity:.6}
+  .cell:hover{transform:translateY(-2px);border-color:var(--accent);z-index:2}
+  .cell .conv{font-size:7px;font-weight:700;letter-spacing:.2px;opacity:.9;text-transform:uppercase;line-height:1}
+  .cell .num{font-size:11px;font-weight:800;font-family:'Consolas',ui-monospace,monospace;margin-top:1px;line-height:1;word-break:break-all}
+  .cell .idx{position:absolute;top:2px;left:3px;font-size:7px;color:var(--muted);opacity:.55}
   .cell.taken{cursor:default;background:linear-gradient(180deg,rgba(55,210,155,.16),rgba(55,210,155,.05));border-color:rgba(55,210,155,.5)}
   .cell.taken:hover{transform:none}
   .cell.taken .num,.cell.taken .conv{opacity:.35}
   .cell .who{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
     background:rgba(20,26,46,.55);backdrop-filter:blur(1px);padding:4px}
-  .cell .who .nm{font-size:11px;font-weight:800;color:var(--ok);line-height:1.1;word-break:break-word}
-  .cell .who .ck{font-size:14px}
+  .cell .who .nm{font-size:9px;font-weight:800;color:var(--ok);line-height:1.05;word-break:break-word}
+  .cell .who .ck{font-size:12px}
   .tagbin{color:var(--bin)} .tagoct{color:var(--oct)} .taghex{color:var(--hex)} .tagdec{color:var(--dec)}
   footer{margin-top:20px;color:var(--muted);font-size:12px;text-align:center}
   /* modal */
@@ -111,7 +109,7 @@
     <span><i style="background:var(--dec)"></i>Decimal (base 10)</span>
   </div>
 
-  <div class="grid" id="grid"></div>
+  <div class="gridwrap"><div class="grid" id="grid"></div></div>
 
   <footer>
     Cada casilla muestra un número en su base de origen y la base a la que debes convertirlo.
@@ -160,7 +158,10 @@ const firebaseConfig = {
 /* ============================================================
    2) AJUSTES DE LA ACTIVIDAD
    ============================================================ */
-const TOTAL = 100;                 // 10 x 10
+// Tamaño de la malla: cámbialo aquí cuando quieras (ej. 10 y 10, o 30 y 30).
+const COLS = 20;                   // columnas
+const ROWS = 20;                   // filas
+const TOTAL = COLS * ROWS;         // 20 x 20 = 400 casillas
 const MIN_VAL = 1, MAX_VAL = 255;  // rango de números (decimal) a convertir
 const TEACHER_PIN = "1234";        // PIN para reiniciar la actividad (cámbialo)
 // Sala: puedes abrir ?sala=6A en la URL para tener varias salas separadas.
@@ -215,6 +216,7 @@ let seed = 0;
 const grid = el("grid");
 function render(){
   grid.innerHTML = "";
+  grid.style.gridTemplateColumns = `repeat(${COLS}, minmax(38px, 1fr))`;
   let done = 0;
   numbers.forEach((q,i)=>{
     const c = document.createElement("div");
