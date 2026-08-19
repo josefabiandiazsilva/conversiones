@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Malla de Conversiones · Binario · Octal · Hex · Decimal</title>
+<style>
+  :root{
+    --bg:#0f1220; --panel:#171a2b; --panel2:#1e2238; --line:#2b3050;
+    --ink:#eef1ff; --muted:#9aa3c7; --accent:#6d8bff; --ok:#37d29b; --err:#ff6b6b;
+    --bin:#6d8bff; --oct:#f0a24b; --hex:#c56cf0; --dec:#37d29b;
+    --radius:14px; --shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:radial-gradient(1200px 600px at 20% -10%, #1b2140 0%, var(--bg) 55%) fixed;
+    color:var(--ink);
+    font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1100px;margin:0 auto;padding:22px 18px 60px}
+  header{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .title h1{font-size:22px;margin:0;letter-spacing:.2px}
+  .title p{margin:3px 0 0;color:var(--muted);font-size:13px}
+  .pill{display:inline-flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line);
+    padding:7px 12px;border-radius:999px;font-size:13px;color:var(--muted)}
+  .pill b{color:var(--ink)}
+  .me{cursor:pointer}
+  .me:hover{border-color:var(--accent)}
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0 16px}
+  .bar{flex:1;min-width:220px;height:12px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;overflow:hidden}
+  .bar>span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--ok));transition:width .4s ease}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  button{font-family:inherit}
+  .btn{background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:9px 14px;border-radius:10px;cursor:pointer;font-size:13px}
+  .btn:hover{border-color:var(--accent)}
+  .btn.ghost{background:transparent}
+  .grid{
+    display:grid;grid-template-columns:repeat(10,1fr);gap:8px;
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px;box-shadow:var(--shadow)
+  }
+  .cell{
+    position:relative;aspect-ratio:1/1;border-radius:10px;border:1px solid var(--line);
+    background:var(--panel2);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:4px;text-align:center;transition:transform .08s ease,border-color .15s ease,background .2s ease;overflow:hidden
+  }
+  .cell:hover{transform:translateY(-2px);border-color:var(--accent)}
+  .cell .conv{font-size:9px;font-weight:700;letter-spacing:.4px;opacity:.9;text-transform:uppercase}
+  .cell .num{font-size:15px;font-weight:800;font-family:'Consolas',ui-monospace,monospace;margin-top:2px;line-height:1.05;word-break:break-all}
+  .cell .idx{position:absolute;top:3px;left:5px;font-size:8px;color:var(--muted);opacity:.6}
+  .cell.taken{cursor:default;background:linear-gradient(180deg,rgba(55,210,155,.16),rgba(55,210,155,.05));border-color:rgba(55,210,155,.5)}
+  .cell.taken:hover{transform:none}
+  .cell.taken .num,.cell.taken .conv{opacity:.35}
+  .cell .who{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:rgba(20,26,46,.55);backdrop-filter:blur(1px);padding:4px}
+  .cell .who .nm{font-size:11px;font-weight:800;color:var(--ok);line-height:1.1;word-break:break-word}
+  .cell .who .ck{font-size:14px}
+  .tagbin{color:var(--bin)} .tagoct{color:var(--oct)} .taghex{color:var(--hex)} .tagdec{color:var(--dec)}
+  footer{margin-top:20px;color:var(--muted);font-size:12px;text-align:center}
+  /* modal */
+  .backdrop{position:fixed;inset:0;background:rgba(6,8,18,.66);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+  .backdrop.on{display:flex}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);width:100%;max-width:420px;padding:22px}
+  .modal h3{margin:0 0 4px;font-size:18px}
+  .modal .sub{color:var(--muted);font-size:13px;margin-bottom:16px}
+  .qbox{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;margin-bottom:14px}
+  .qbox .from{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  .qbox .val{font-size:30px;font-weight:800;font-family:'Consolas',ui-monospace,monospace;margin:4px 0}
+  .qbox .to{font-size:13px}
+  label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px}
+  input.f{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:11px 12px;font-size:15px;font-family:'Consolas',ui-monospace,monospace}
+  input.f:focus{outline:none;border-color:var(--accent)}
+  .msg{min-height:18px;font-size:13px;margin:10px 0 4px}
+  .msg.ok{color:var(--ok)} .msg.err{color:var(--err)}
+  .row{display:flex;gap:10px;margin-top:6px}
+  .row .btn{flex:1;text-align:center}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+  .banner{background:#3a2a12;border:1px solid #6b4a1a;color:#f0c98a;font-size:12.5px;padding:10px 14px;border-radius:10px;margin-bottom:14px}
+  a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="title">
+      <h1>🔢 Malla de Conversiones</h1>
+      <p>Binario · Octal · Hexadecimal · Decimal — reclama una casilla y resuelve la conversión.</p>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <span class="pill">Sala: <b id="roomName">default</b></span>
+      <span class="pill me" id="mePill" title="Haz clic para cambiar tu nombre">👤 <b id="meName">— sin nombre —</b></span>
+    </div>
+  </header>
+
+  <div id="demoBanner" class="banner" style="display:none">
+    ⚠️ <b>Modo demostración (sin conexión).</b> No has configurado Firebase, así que los cambios NO se comparten entre estudiantes: solo se ven en esta pantalla. Revisa el archivo <b>README.md</b> para activar el tiempo real.
+  </div>
+
+  <div class="toolbar">
+    <div class="bar"><span id="progFill"></span></div>
+    <span class="pill"><b id="progText">0 / 100</b> resueltas</span>
+    <button class="btn ghost" id="resetBtn">♻️ Reiniciar (profesor)</button>
+  </div>
+
+  <div class="legend">
+    <span><i style="background:var(--bin)"></i>Binario (base 2)</span>
+    <span><i style="background:var(--oct)"></i>Octal (base 8)</span>
+    <span><i style="background:var(--hex)"></i>Hexadecimal (base 16)</span>
+    <span><i style="background:var(--dec)"></i>Decimal (base 10)</span>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <footer>
+    Cada casilla muestra un número en su base de origen y la base a la que debes convertirlo.
+    Escribe tu nombre, resuelve y la casilla queda marcada para toda la clase. · Hecho para GitHub Pages + Firebase.
+  </footer>
+</div>
+
+<!-- Modal de respuesta -->
+<div class="backdrop" id="backdrop">
+  <div class="modal">
+    <h3 id="mTitle">Resolver conversión</h3>
+    <div class="sub" id="mSub">Casilla #—</div>
+    <div class="qbox">
+      <div class="from" id="qFrom">Desde binario</div>
+      <div class="val" id="qVal">—</div>
+      <div class="to" id="qTo">Conviértelo a decimal</div>
+    </div>
+    <label class="f" id="lblName" for="inName">Tu nombre</label>
+    <input class="f" id="inName" autocomplete="off" placeholder="Ej: María Pérez" />
+    <label class="f" for="inAns">Tu respuesta</label>
+    <input class="f" id="inAns" autocomplete="off" spellcheck="false" placeholder="Escribe el número convertido" />
+    <div class="msg" id="mMsg">&nbsp;</div>
+    <div class="row">
+      <button class="btn ghost" id="mCancel">Cancelar</button>
+      <button class="btn primary" id="mSubmit">Enviar respuesta</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+/* ============================================================
+   1) CONFIGURACIÓN DE FIREBASE
+   Pega aquí la config de tu proyecto (ver README.md).
+   Si dejas "PEGA_AQUI", la app corre en MODO DEMO (local).
+   ============================================================ */
+const firebaseConfig = {
+  apiKey: "AIzaSyBGI71OImmUbtCrqZCw1df04JhtkjpAiRo",
+  authDomain: "tranforma.firebaseapp.com",
+  databaseURL: "https://tranforma-default-rtdb.firebaseio.com",
+  projectId: "tranforma",
+  storageBucket: "tranforma.firebasestorage.app",
+  messagingSenderId: "944922894636",
+  appId: "1:944922894636:web:90259e1e9358801b038c89"
+};
+
+/* ============================================================
+   2) AJUSTES DE LA ACTIVIDAD
+   ============================================================ */
+const TOTAL = 100;                 // 10 x 10
+const MIN_VAL = 1, MAX_VAL = 255;  // rango de números (decimal) a convertir
+const TEACHER_PIN = "1234";        // PIN para reiniciar la actividad (cámbialo)
+// Sala: puedes abrir ?sala=6A en la URL para tener varias salas separadas.
+const ROOM = new URLSearchParams(location.search).get("sala") || "default";
+
+/* ============================================================
+   El resto normalmente no necesita tocarse.
+   ============================================================ */
+const BASES = {2:"binario",8:"octal",16:"hexadecimal",10:"decimal"};
+const TAG   = {2:"BIN",8:"OCT",16:"HEX",10:"DEC"};
+const CLS   = {2:"tagbin",8:"tagoct",16:"taghex",10:"tagdec"};
+const el = id => document.getElementById(id);
+const isDemo = firebaseConfig.apiKey === "PEGA_AQUI";
+
+/* --- Nombre del estudiante (persistente en este navegador) --- */
+let myName = "";
+try { myName = localStorage.getItem("conv_name") || ""; } catch(e){}
+function setName(n){
+  myName = (n||"").trim();
+  el("meName").textContent = myName || "— sin nombre —";
+  try { localStorage.setItem("conv_name", myName); } catch(e){}
+}
+setName(myName);
+el("mePill").onclick = () => {
+  const n = prompt("Escribe tu nombre (se usará al reclamar casillas):", myName);
+  if (n !== null) setName(n);
+};
+
+/* --- Generación determinista de números a partir de una semilla --- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function buildNumbers(seed){
+  const rnd = mulberry32(seed);
+  const pick = arr => arr[Math.floor(rnd()*arr.length)];
+  const list = [];
+  for(let i=0;i<TOTAL;i++){
+    const v = MIN_VAL + Math.floor(rnd()*(MAX_VAL-MIN_VAL+1));
+    let from = pick([2,8,16,10]);
+    let to   = pick([2,8,16,10]);
+    while(to===from) to = pick([2,8,16,10]);
+    list.push({v, from, to});
+  }
+  return list;
+}
+function toBaseStr(v,b){ return b===10 ? String(v) : v.toString(b).toUpperCase(); }
+
+/* --- Estado en memoria --- */
+let numbers = [];       // [{v,from,to}]
+let taken = {};         // { index: {name, answer} }
+let seed = 0;
+
+/* --- Render de la malla --- */
+const grid = el("grid");
+function render(){
+  grid.innerHTML = "";
+  let done = 0;
+  numbers.forEach((q,i)=>{
+    const c = document.createElement("div");
+    c.className = "cell" + (taken[i] ? " taken":"");
+    c.innerHTML =
+      `<span class="idx">${i+1}</span>`+
+      `<span class="conv ${CLS[q.from]}">${TAG[q.from]} → ${TAG[q.to]}</span>`+
+      `<span class="num">${toBaseStr(q.v,q.from)}</span>`+
+      (taken[i] ? `<span class="who"><span class="ck">✅</span><span class="nm">${escapeHtml(taken[i].name)}</span></span>` : "");
+    if(taken[i]) done++;
+    else c.onclick = () => openModal(i);
+    grid.appendChild(c);
+  });
+  el("progText").textContent = `${done} / ${TOTAL}`;
+  el("progFill").style.width = (done/TOTAL*100)+"%";
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
+
+/* --- Modal --- */
+let current = -1;
+function openModal(i){
+  if(taken[i]) return;
+  current = i;
+  const q = numbers[i];
+  el("mSub").textContent = `Casilla #${i+1}`;
+  el("qFrom").textContent = `Número en ${BASES[q.from]}`;
+  el("qVal").textContent  = toBaseStr(q.v,q.from);
+  el("qTo").textContent   = `Conviértelo a ${BASES[q.to]} (base ${q.to})`;
+  el("inName").value = myName;
+  el("inAns").value = "";
+  el("mMsg").textContent = " "; el("mMsg").className="msg";
+  el("backdrop").classList.add("on");
+  setTimeout(()=> (myName ? el("inAns") : el("inName")).focus(), 50);
+}
+function closeModal(){ el("backdrop").classList.remove("on"); current=-1; }
+el("mCancel").onclick = closeModal;
+el("backdrop").onclick = e => { if(e.target===el("backdrop")) closeModal(); };
+el("inName").addEventListener("keydown",e=>{if(e.key==="Enter")el("inAns").focus();});
+el("inAns").addEventListener("keydown",e=>{if(e.key==="Enter")submit();});
+el("mSubmit").onclick = submit;
+
+function normalize(s,base){ return String(s).trim().toUpperCase().replace(/^0+(?=\d)/,"").replace(/\s+/g,""); }
+
+async function submit(){
+  if(current<0) return;
+  const q = numbers[current];
+  const name = el("inName").value.trim();
+  const ans  = el("inAns").value.trim();
+  if(!name){ msg("Escribe tu nombre.","err"); return; }
+  if(!ans){ msg("Escribe tu respuesta.","err"); return; }
+  setName(name);
+
+  const correct = toBaseStr(q.v,q.to);
+  const ok = normalize(ans,q.to) === normalize(correct,q.to);
+  if(!ok){ msg("❌ Respuesta incorrecta, inténtalo de nuevo.","err"); return; }
+
+  // Correcto → intentar reclamar la casilla (a prueba de choques)
+  msg("Guardando…","ok");
+  const claimed = await claimCell(current, {name, answer:correct});
+  if(claimed){
+    msg("✅ ¡Correcto! Casilla reclamada.","ok");
+    setTimeout(closeModal, 550);
+  } else {
+    msg("😮 Otro estudiante reclamó esta casilla primero.","err");
+    setTimeout(closeModal, 1200);
+  }
+}
+function msg(t,k){ const m=el("mMsg"); m.textContent=t; m.className="msg "+(k||""); }
+
+/* ============================================================
+   BACKEND: Firebase en tiempo real  ó  Demo local
+   ============================================================ */
+let db=null, dbRefs=null;
+
+async function claimCell(i, data){
+  if(isDemo){
+    if(taken[i]) return false;
+    taken[i]=data; render(); return true;
+  }
+  // Transacción: solo se escribe si la casilla sigue vacía
+  const { runTransaction, ref } = dbRefs;
+  const cellRef = ref(db, `salas/${ROOM}/celdas/${i}`);
+  const res = await runTransaction(cellRef, cur => {
+    if(cur) return; // ya reclamada → aborta
+    return { name:data.name, answer:data.answer, at: Date.now() };
+  });
+  return res.committed;
+}
+
+async function doReset(){
+  const pin = prompt("PIN de profesor para reiniciar TODA la actividad:");
+  if(pin===null) return;
+  if(pin!==TEACHER_PIN){ alert("PIN incorrecto."); return; }
+  const newSeed = Math.floor(Math.random()*1e9);
+  if(isDemo){
+    seed=newSeed; numbers=buildNumbers(seed); taken={}; render();
+    alert("Actividad reiniciada (modo demo)."); return;
+  }
+  const { set, ref } = dbRefs;
+  await set(ref(db,`salas/${ROOM}/config`), { seed:newSeed, at:Date.now() });
+  await set(ref(db,`salas/${ROOM}/celdas`), null);
+  // el listener refrescará la vista para todos
+}
+el("resetBtn").onclick = doReset;
+
+async function start(){
+  el("roomName").textContent = ROOM;
+  if(isDemo){
+    el("demoBanner").style.display="block";
+    seed = 12345;              // semilla fija para el demo
+    numbers = buildNumbers(seed);
+    render();
+    return;
+  }
+  // --- Firebase modular (v10) ---
+  const [{ initializeApp }, dbmod] = await Promise.all([
+    import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
+    import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js")
+  ]);
+  const app = initializeApp(firebaseConfig);
+  db = dbmod.getDatabase(app);
+  dbRefs = dbmod;
+  const { ref, onValue, runTransaction, get, set } = dbmod;
+
+  // Asegurar que exista una semilla (la crea el primero que entra)
+  const cfgRef = ref(db, `salas/${ROOM}/config`);
+  await runTransaction(cfgRef, cur => cur || { seed: Math.floor(Math.random()*1e9), at: Date.now() });
+
+  // Escuchar config (semilla) en vivo
+  onValue(cfgRef, snap => {
+    const cfg = snap.val();
+    if(!cfg) return;
+    seed = cfg.seed;
+    numbers = buildNumbers(seed);
+    render();
+  });
+  // Escuchar casillas reclamadas en vivo
+  onValue(ref(db, `salas/${ROOM}/celdas`), snap => {
+    taken = snap.val() || {};
+    render();
+  });
+}
+
+start().catch(err=>{
+  console.error(err);
+  el("demoBanner").style.display="block";
+  el("demoBanner").innerHTML = "⚠️ <b>No se pudo conectar a Firebase.</b> Revisa la configuración en index.html y las reglas de la base de datos (ver README.md). Corriendo en modo local.";
+  if(numbers.length===0){ seed=12345; numbers=buildNumbers(seed); render(); }
+});
+</script>
+</body>
+</html>
